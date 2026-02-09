@@ -653,7 +653,7 @@ export interface BidSheetMaterial {
 
 export interface Project {
   id: string
-  opportunity_id: string
+  opportunity_id: string | null
   bid_sheet_id: string | null
   name: string
   status: ProjectStatus
