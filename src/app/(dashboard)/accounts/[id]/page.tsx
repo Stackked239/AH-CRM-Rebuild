@@ -18,7 +18,7 @@ import {
   DollarSign,
 } from 'lucide-react'
 import { getAccount } from '@/lib/data/accounts'
-import { formatDate, formatDateTime } from '@/lib/utils'
+import { formatDate, formatDateTime, formatCurrency } from '@/lib/utils'
 
 interface AccountDetailPageProps {
   params: Promise<{ id: string }>
@@ -254,9 +254,39 @@ export default async function AccountDetailPage({ params }: AccountDetailPagePro
           </Button>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground text-sm">
-            Related contacts will be displayed here.
-          </p>
+          {account.contacts && account.contacts.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left">
+                    <th className="pb-2 font-medium text-muted-foreground">Name</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Email</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Phone</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Role</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {account.contacts.map((contact) => (
+                    <tr key={contact.id} className="border-b last:border-0">
+                      <td className="py-3">
+                        <Link
+                          href={`/contacts/${contact.id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {contact.full_name}
+                        </Link>
+                      </td>
+                      <td className="py-3 text-muted-foreground">{contact.email || '-'}</td>
+                      <td className="py-3 text-muted-foreground">{contact.phone || '-'}</td>
+                      <td className="py-3 text-muted-foreground">{contact.position_title || '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">No contacts linked to this account.</p>
+          )}
         </CardContent>
       </Card>
 
@@ -274,9 +304,41 @@ export default async function AccountDetailPage({ params }: AccountDetailPagePro
           </Button>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground text-sm">
-            Related opportunities will be displayed here when the Opportunities module is built.
-          </p>
+          {account.opportunities && account.opportunities.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left">
+                    <th className="pb-2 font-medium text-muted-foreground">Opportunity</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Stage</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Amount</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Close Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {account.opportunities.map((opp) => (
+                    <tr key={opp.id} className="border-b last:border-0">
+                      <td className="py-3">
+                        <Link
+                          href={`/opportunities/${opp.id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {opp.name}
+                        </Link>
+                      </td>
+                      <td className="py-3">
+                        <Badge variant="secondary">{opp.stage_name}</Badge>
+                      </td>
+                      <td className="py-3 text-muted-foreground">{formatCurrency(opp.amount)}</td>
+                      <td className="py-3 text-muted-foreground">{opp.close_date ? formatDate(opp.close_date) : '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">No opportunities linked to this account.</p>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -27,7 +27,8 @@ import {
 } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Loader2 } from 'lucide-react'
-import { Contact, PreferredContactMethod } from '@/types/database'
+import { Contact, Account, PreferredContactMethod } from '@/types/database'
+import { Combobox } from '@/components/ui/combobox'
 
 const LEAD_SOURCES = [
   'Website',
@@ -66,10 +67,11 @@ type ContactFormValues = z.infer<typeof contactFormSchema>
 
 interface ContactFormProps {
   contact?: Contact
+  accounts?: Account[]
   onSubmit: (data: ContactFormValues) => Promise<void>
 }
 
-export function ContactForm({ contact, onSubmit }: ContactFormProps) {
+export function ContactForm({ contact, accounts = [], onSubmit }: ContactFormProps) {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -185,6 +187,29 @@ export function ContactForm({ contact, onSubmit }: ContactFormProps) {
                   <FormLabel>Department</FormLabel>
                   <FormControl>
                     <Input {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="account_id"
+              render={({ field }) => (
+                <FormItem className="sm:col-span-2">
+                  <FormLabel>Account</FormLabel>
+                  <FormControl>
+                    <Combobox
+                      options={accounts.map(a => ({
+                        value: a.id,
+                        label: a.name,
+                        description: [a.shipping_city, a.shipping_state].filter(Boolean).join(', ') || undefined,
+                      }))}
+                      value={field.value || ''}
+                      onValueChange={field.onChange}
+                      placeholder="Select account..."
+                      emptyMessage="No accounts found."
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -27,7 +27,8 @@ import {
 } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Loader2 } from 'lucide-react'
-import { Opportunity, OpportunityStage, CommercialMilestone, ConfidenceTier, LeadTemperature, ExternalDependency } from '@/types/database'
+import { Opportunity, Account, Contact, OpportunityStage, CommercialMilestone, ConfidenceTier, LeadTemperature, ExternalDependency } from '@/types/database'
+import { Combobox } from '@/components/ui/combobox'
 
 const OPPORTUNITY_STAGES: OpportunityStage[] = [
   'Lead - Cold',
@@ -86,6 +87,8 @@ const US_STATES = [
 
 const opportunityFormSchema = z.object({
   name: z.string().min(1, 'Opportunity name is required'),
+  account_id: z.string().optional(),
+  primary_contact_id: z.string().optional(),
   opportunity_type: z.enum(['Residential', 'Commercial']),
   stage_name: z.enum(['Lead - Cold', 'Qualified Prospect', 'ROM', 'Proposal Sent', 'Closed Won', 'Closed Lost']),
   amount: z.number().nullable(),
@@ -123,10 +126,12 @@ type OpportunityFormValues = z.infer<typeof opportunityFormSchema>
 
 interface OpportunityFormProps {
   opportunity?: Opportunity
+  accounts?: Account[]
+  contacts?: Contact[]
   onSubmit: (data: OpportunityFormValues) => Promise<void>
 }
 
-export function OpportunityForm({ opportunity, onSubmit }: OpportunityFormProps) {
+export function OpportunityForm({ opportunity, accounts = [], contacts = [], onSubmit }: OpportunityFormProps) {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -134,6 +139,8 @@ export function OpportunityForm({ opportunity, onSubmit }: OpportunityFormProps)
     resolver: zodResolver(opportunityFormSchema),
     defaultValues: {
       name: opportunity?.name || '',
+      account_id: opportunity?.account_id || '',
+      primary_contact_id: opportunity?.primary_contact_id || '',
       opportunity_type: opportunity?.opportunity_type || 'Residential',
       stage_name: opportunity?.stage_name || 'Lead - Cold',
       amount: opportunity?.amount || null,
@@ -156,6 +163,12 @@ export function OpportunityForm({ opportunity, onSubmit }: OpportunityFormProps)
   })
 
   const watchType = form.watch('opportunity_type')
+  const watchAccountId = form.watch('account_id')
+
+  // Filter contacts by selected account (cascading filter)
+  const filteredContacts = watchAccountId
+    ? contacts.filter(c => c.account_id === watchAccountId)
+    : contacts
 
   const handleSubmit = async (values: OpportunityFormValues) => {
     try {
@@ -183,6 +196,58 @@ export function OpportunityForm({ opportunity, onSubmit }: OpportunityFormProps)
                   <FormLabel>Opportunity Name *</FormLabel>
                   <FormControl>
                     <Input {...field} placeholder="e.g., Johnson Residence - Window Restoration" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="account_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Account</FormLabel>
+                  <FormControl>
+                    <Combobox
+                      options={accounts.map(a => ({
+                        value: a.id,
+                        label: a.name,
+                        description: [a.shipping_city, a.shipping_state].filter(Boolean).join(', ') || undefined,
+                      }))}
+                      value={field.value || ''}
+                      onValueChange={(val) => {
+                        field.onChange(val)
+                        // Reset contact when account changes
+                        if (val !== watchAccountId) {
+                          form.setValue('primary_contact_id', '')
+                        }
+                      }}
+                      placeholder="Select account..."
+                      emptyMessage="No accounts found."
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="primary_contact_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Primary Contact</FormLabel>
+                  <FormControl>
+                    <Combobox
+                      options={filteredContacts.map(c => ({
+                        value: c.id,
+                        label: c.full_name,
+                        description: c.email || c.phone || undefined,
+                      }))}
+                      value={field.value || ''}
+                      onValueChange={field.onChange}
+                      placeholder="Select contact..."
+                      emptyMessage={watchAccountId ? 'No contacts for this account.' : 'No contacts found.'}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

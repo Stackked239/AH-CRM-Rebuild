@@ -104,6 +104,23 @@ export const columns: ColumnDef<Opportunity>[] = [
     },
   },
   {
+    id: 'account',
+    header: 'Account',
+    cell: ({ row }) => {
+      const opp = row.original
+      if (!opp.account?.name) return <span className="text-muted-foreground">-</span>
+      return (
+        <Link
+          href={`/accounts/${opp.account.id}`}
+          className="text-sm font-medium text-primary hover:underline"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {opp.account.name}
+        </Link>
+      )
+    },
+  },
+  {
     accessorKey: 'opportunity_type',
     header: 'Type',
     cell: ({ row }) => {

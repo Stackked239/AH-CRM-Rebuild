@@ -411,7 +411,21 @@ export async function getAccounts(
 export async function getAccount(id: string): Promise<Account | null> {
   if (isDevMode) {
     const account = mockAccounts.find(a => a.id === id)
-    return account || null
+    if (!account) return null
+
+    // Populate relations from other mock data modules
+    const { getContacts } = await import('./contacts')
+    const { getOpportunities } = await import('./opportunities')
+    const [allContacts, allOpportunities] = await Promise.all([
+      getContacts(),
+      getOpportunities(),
+    ])
+
+    return {
+      ...account,
+      contacts: allContacts.filter(c => c.account_id === id),
+      opportunities: allOpportunities.filter(o => o.account_id === id),
+    }
   }
 
   const supabase = await createClient()

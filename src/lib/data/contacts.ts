@@ -546,7 +546,13 @@ export async function getContacts(
   sort?: ContactsSort
 ): Promise<Contact[]> {
   if (isDevMode) {
-    let result = [...mockContacts]
+    // Populate account relation for each contact
+    const { getAccounts } = await import('./accounts')
+    const allAccounts = await getAccounts()
+    let result = mockContacts.map(c => ({
+      ...c,
+      account: allAccounts.find(a => a.id === c.account_id) || undefined,
+    }))
 
     // Apply filters
     if (filter?.search) {
@@ -631,7 +637,16 @@ export async function getContacts(
 export async function getContact(id: string): Promise<Contact | null> {
   if (isDevMode) {
     const contact = mockContacts.find(c => c.id === id)
-    return contact || null
+    if (!contact) return null
+
+    // Populate account relation
+    const { getAccounts } = await import('./accounts')
+    const allAccounts = await getAccounts()
+
+    return {
+      ...contact,
+      account: allAccounts.find(a => a.id === contact.account_id) || undefined,
+    }
   }
 
   const supabase = await createClient()

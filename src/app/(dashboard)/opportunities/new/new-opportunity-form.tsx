@@ -3,9 +3,15 @@
 import { useRouter } from 'next/navigation'
 import { OpportunityForm } from '@/components/opportunities/opportunity-form'
 import { createOpportunityAction } from '../actions'
-import { Opportunity } from '@/types/database'
+import { Opportunity, Account, Contact } from '@/types/database'
 
-export function NewOpportunityForm() {
+interface NewOpportunityFormProps {
+  accounts: Account[]
+  contacts: Contact[]
+  defaultAccountId?: string
+}
+
+export function NewOpportunityForm({ accounts, contacts, defaultAccountId }: NewOpportunityFormProps) {
   const router = useRouter()
 
   const handleSubmit = async (data: Partial<Opportunity>) => {
@@ -15,5 +21,16 @@ export function NewOpportunityForm() {
     }
   }
 
-  return <OpportunityForm onSubmit={handleSubmit} />
+  const defaultOpportunity = defaultAccountId
+    ? { account_id: defaultAccountId } as Opportunity
+    : undefined
+
+  return (
+    <OpportunityForm
+      opportunity={defaultOpportunity}
+      accounts={accounts}
+      contacts={contacts}
+      onSubmit={handleSubmit}
+    />
+  )
 }

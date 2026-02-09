@@ -3,13 +3,25 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
 import { NewOpportunityForm } from './new-opportunity-form'
+import { getAccounts } from '@/lib/data/accounts'
+import { getContacts } from '@/lib/data/contacts'
 
 export const metadata: Metadata = {
   title: 'New Opportunity | AH CRM',
   description: 'Create a new sales opportunity',
 }
 
-export default function NewOpportunityPage() {
+interface NewOpportunityPageProps {
+  searchParams: Promise<{ account_id?: string }>
+}
+
+export default async function NewOpportunityPage({ searchParams }: NewOpportunityPageProps) {
+  const { account_id } = await searchParams
+  const [accounts, contacts] = await Promise.all([
+    getAccounts(),
+    getContacts(),
+  ])
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -26,7 +38,11 @@ export default function NewOpportunityPage() {
         </div>
       </div>
 
-      <NewOpportunityForm />
+      <NewOpportunityForm
+        accounts={accounts}
+        contacts={contacts}
+        defaultAccountId={account_id}
+      />
     </div>
   )
 }

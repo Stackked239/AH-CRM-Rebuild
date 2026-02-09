@@ -3,13 +3,21 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
 import { NewContactForm } from './new-contact-form'
+import { getAccounts } from '@/lib/data/accounts'
 
 export const metadata: Metadata = {
   title: 'New Contact | AH CRM',
   description: 'Create a new contact',
 }
 
-export default function NewContactPage() {
+interface NewContactPageProps {
+  searchParams: Promise<{ account_id?: string }>
+}
+
+export default async function NewContactPage({ searchParams }: NewContactPageProps) {
+  const { account_id } = await searchParams
+  const accounts = await getAccounts()
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -26,7 +34,7 @@ export default function NewContactPage() {
         </div>
       </div>
 
-      <NewContactForm />
+      <NewContactForm accounts={accounts} defaultAccountId={account_id} />
     </div>
   )
 }

@@ -17,7 +17,8 @@ import {
   User,
 } from 'lucide-react'
 import { getContact } from '@/lib/data/contacts'
-import { formatDate, formatDateTime } from '@/lib/utils'
+import { getOpportunities } from '@/lib/data/opportunities'
+import { formatDate, formatDateTime, formatCurrency } from '@/lib/utils'
 
 interface ContactDetailPageProps {
   params: Promise<{ id: string }>
@@ -40,6 +41,10 @@ export default async function ContactDetailPage({ params }: ContactDetailPagePro
   if (!contact) {
     notFound()
   }
+
+  // Fetch opportunities where this contact is the primary contact
+  const allOpportunities = await getOpportunities()
+  const relatedOpportunities = allOpportunities.filter(o => o.primary_contact_id === id)
 
   return (
     <div className="space-y-6">
@@ -241,12 +246,44 @@ export default async function ContactDetailPage({ params }: ContactDetailPagePro
       <Card>
         <CardHeader>
           <CardTitle>Related Opportunities</CardTitle>
-          <CardDescription>Opportunities linked to this contact</CardDescription>
+          <CardDescription>Opportunities where this contact is the primary contact</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground text-sm">
-            Related opportunities will be displayed here when the Opportunities module is built.
-          </p>
+          {relatedOpportunities.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left">
+                    <th className="pb-2 font-medium text-muted-foreground">Opportunity</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Stage</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Amount</th>
+                    <th className="pb-2 font-medium text-muted-foreground">Close Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {relatedOpportunities.map((opp) => (
+                    <tr key={opp.id} className="border-b last:border-0">
+                      <td className="py-3">
+                        <Link
+                          href={`/opportunities/${opp.id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {opp.name}
+                        </Link>
+                      </td>
+                      <td className="py-3">
+                        <Badge variant="secondary">{opp.stage_name}</Badge>
+                      </td>
+                      <td className="py-3 text-muted-foreground">{formatCurrency(opp.amount)}</td>
+                      <td className="py-3 text-muted-foreground">{opp.close_date ? formatDate(opp.close_date) : '-'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">No opportunities linked to this contact.</p>
+          )}
         </CardContent>
       </Card>
 

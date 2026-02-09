@@ -3,9 +3,14 @@
 import { useRouter } from 'next/navigation'
 import { ContactForm } from '@/components/contacts/contact-form'
 import { createContactAction } from '../actions'
-import { Contact } from '@/types/database'
+import { Contact, Account } from '@/types/database'
 
-export function NewContactForm() {
+interface NewContactFormProps {
+  accounts: Account[]
+  defaultAccountId?: string
+}
+
+export function NewContactForm({ accounts, defaultAccountId }: NewContactFormProps) {
   const router = useRouter()
 
   const handleSubmit = async (data: Partial<Contact>) => {
@@ -15,5 +20,15 @@ export function NewContactForm() {
     }
   }
 
-  return <ContactForm onSubmit={handleSubmit} />
+  const defaultContact = defaultAccountId
+    ? { account_id: defaultAccountId } as Contact
+    : undefined
+
+  return (
+    <ContactForm
+      contact={defaultContact}
+      accounts={accounts}
+      onSubmit={handleSubmit}
+    />
+  )
 }

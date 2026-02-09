@@ -844,7 +844,13 @@ export async function getOpportunities(
   sort?: OpportunitiesSort
 ): Promise<Opportunity[]> {
   if (isDevMode) {
-    let result = [...mockOpportunities]
+    // Populate account relation for each opportunity
+    const { getAccounts } = await import('./accounts')
+    const allAccounts = await getAccounts()
+    let result = mockOpportunities.map(o => ({
+      ...o,
+      account: allAccounts.find(a => a.id === o.account_id) || undefined,
+    }))
 
     // Apply filters
     if (filter?.search) {
@@ -953,7 +959,21 @@ export async function getOpportunities(
 export async function getOpportunity(id: string): Promise<Opportunity | null> {
   if (isDevMode) {
     const opportunity = mockOpportunities.find(o => o.id === id)
-    return opportunity || null
+    if (!opportunity) return null
+
+    // Populate relations
+    const { getAccounts } = await import('./accounts')
+    const { getContacts } = await import('./contacts')
+    const [allAccounts, allContacts] = await Promise.all([
+      getAccounts(),
+      getContacts(),
+    ])
+
+    return {
+      ...opportunity,
+      account: allAccounts.find(a => a.id === opportunity.account_id) || undefined,
+      primary_contact: allContacts.find(c => c.id === opportunity.primary_contact_id) || undefined,
+    }
   }
 
   const supabase = await createClient()
