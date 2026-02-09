@@ -637,6 +637,20 @@ export interface JobMaterial {
   updated_at: string
 }
 
+export interface BidSheetMaterial {
+  id: string
+  bid_sheet_id: string
+  job_material_id: string
+  quantity: number
+  unit_cost_override: number | null
+  notes: string | null
+  row_number: number
+  created_at: string
+  updated_at: string
+  // Relations
+  job_material?: JobMaterial
+}
+
 export interface Project {
   id: string
   opportunity_id: string

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Bell,
@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/lib/auth/context'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,19 +28,26 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { SearchCommand } from '@/components/layouts/search-command'
 
 export function Topbar() {
   const { user, signOut, isDevMode } = useAuth()
   const router = useRouter()
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [unreadCount] = useState(3) // TODO: Connect to real notifications
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery)}`)
+  // Register keyboard shortcut (Cmd+K / Ctrl+K)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
     }
-  }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [])
 
   const handleSignOut = async () => {
     await signOut()
@@ -58,23 +64,26 @@ export function Topbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-background px-4 lg:px-6">
-      {/* Global Search */}
-      <form onSubmit={handleSearch} className="flex-1 max-w-xl">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search contacts, accounts, opportunities..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 w-full lg:w-96"
-          />
-        </div>
-      </form>
+    <>
+      <SearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
 
-      {/* Right Side Actions */}
-      <div className="flex items-center gap-2">
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b bg-background px-4 lg:px-6">
+        {/* Global Search Button */}
+        <Button
+          variant="outline"
+          className="relative h-9 w-full max-w-sm justify-start text-sm text-muted-foreground lg:w-64"
+          onClick={() => setSearchOpen(true)}
+        >
+          <Search className="mr-2 h-4 w-4" />
+          <span className="hidden lg:inline-flex">Search...</span>
+          <span className="inline-flex lg:hidden">Search</span>
+          <kbd className="pointer-events-none absolute right-2 top-1/2 hidden h-5 -translate-y-1/2 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
+            <span className="text-xs">&#8984;</span>K
+          </kbd>
+        </Button>
+
+        {/* Right Side Actions */}
+        <div className="flex items-center gap-2">
         {/* Dev Mode Indicator */}
         {isDevMode && (
           <Badge variant="warning" className="mr-2">
@@ -198,8 +207,9 @@ export function Topbar() {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
-    </header>
+        </div>
+      </header>
+    </>
   )
 }
 

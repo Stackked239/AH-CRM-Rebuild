@@ -10,121 +10,281 @@ import type {
   BidSheetTravel,
   BidSheetStatus,
 } from '@/types/database'
+import { DEFAULT_FINANCIALS, type FullBidSheetData } from './bid-sheet-defaults'
 
-// Default financial rates (matching database defaults)
-export const DEFAULT_FINANCIALS: Omit<BidSheetFinancials, 'id' | 'bid_sheet_id' | 'created_at' | 'updated_at'> = {
-  // General
-  overhead_markup: 1.30,
-  hourly_rate: 38.00,
-  mobilization_pct: 0.08,
-  admin_pct: 0.08,
-  gross_margin: 0.60,
+// Re-export for convenience
+export { DEFAULT_FINANCIALS, type FullBidSheetData }
 
-  // Wood Site/Jamb rates
-  heritage_hrs_per_lf: 0.540,
-  prestige_hrs_per_lf: 0.500,
-  standard_hrs_per_lf: 0.430,
-  standard_hrs_per_ui: 0.083,
-  sundries_hrs_per_jamb: 1.500,
-  weatherstrip_mat_per_lf: 2.00,
-  weatherstrip_lf_per_hr: 18.00,
-  jamb_liner_hrs: 3.00,
-  materials_per_jamb: 20.00,
-  trim_hrs_per_lf_restore: 0.180,
-  trim_hrs_per_lf_install: 0.200,
-  install_hrs_per_jamb: 2.00,
-  remove_hrs_per_jamb: 1.50,
-  build_hrs_per_jamb: 4.00,
-
-  // Sash rates
-  heritage_hrs_per_ui_plus: 0.070,
-  admin_hrs_per_sash: 0.20,
-  thick_sash_addtl_hrs: 0.25,
-  build_finish_hrs_per_sash: 3.00,
-  build_hrs_per_jamb_sash: 2.00,
-  materials_per_sash: 25.00,
-  build_hrs_per_lite: 0.750,
-  finish_hrs_per_jamb_sash: 2.00,
-  basic_hrs_per_lite: 0.250,
-  standard_hrs_per_lite: 0.300,
-  accoya_bf_sash_divisor: 1.461,
-  accoya_bf_per_lite: 0.50,
-
-  // Screen & Storm rates
-  storm_build_hrs: 1.50,
-  storm_finish_hrs: 4.00,
-  storm_bf_accoya: 0.40,
-  storm_materials_per_piece: 20.00,
-  storm_install_hrs: 0.50,
-  screen_build_hrs: 1.00,
-  screen_finish_hrs: 4.00,
-  screen_bf_accoya: 0.24,
-  screen_materials_per_piece: 15.00,
-  screen_install_hrs: 0.50,
-  screen_door_abcg_build_hrs: 3.00,
-  screen_door_defh_build_hrs: 4.00,
-  screen_door_abcg_finish_hrs: 5.00,
-  screen_door_defh_finish_hrs: 6.00,
-  screen_door_bf_accoya: 0.50,
-
-  // Austin Care+
-  care_plus_per_sf: 0.025,
-  care_plus_mats: 3.00,
-  care_plus_markup: 0.840,
-
-  // Door rates
-  heritage_slab_hrs_per_sf: 1.20,
-  heritage_jamb_hrs_per_lf: 0.320,
-  heritage_hrs_per_lite_door: 1.00,
-  heritage_hrs_per_panel: 1.20,
-  standard_slab_hrs_per_sf: 0.50,
-  standard_jamb_hrs_per_lf: 0.200,
-  standard_hrs_per_lite_door: 0.50,
-  standard_hrs_per_panel: 0.60,
-  materials_per_door: 100.00,
-  door_slab_build_hrs: 8.00,
-  door_jamb_build_hrs: 3.00,
-  door_jamb_build_finish_hrs: 2.00,
-  door_slab_build_finish_hrs: 4.00,
-  door_build_hrs_per_panel: 2.00,
-  door_build_hrs_per_lite: 1.00,
-  door_lite_panel_build_finish_hrs: 0.600,
-  door_jamb_remove_hrs: 2.00,
-  door_jamb_install_hrs: 5.00,
-
-  // Steel rates
-  steel_frame_hrs_per_lf: 0.750,
-  steel_sundries_per_sash: 0.50,
-  steel_shop_hrs_per_sash_lite: 1.250,
-  steel_hrs_sash_remove_install: 2.00,
-  steel_blasting_per_lite: 25.00,
-  steel_site_hrs_per_sf: 1.50,
-  steel_materials_per_lite: 12.00,
-  steel_materials_per_frame_lf: 2.50,
-
-  // Shutter rates
-  louvered_build_hrs_per_sf: 0.40,
-  board_batten_build_hrs_per_sf: 0.20,
-  raised_panel_build_hrs_per_sf: 0.35,
-  shaker_build_hrs_per_sf: 0.25,
-  prime_hrs_per_shutter: 1.00,
-  paint_hrs_per_shutter: 2.00,
-  install_hrs_per_shutter: 1.50,
-  build_hrs_per_panel_shutter: 0.50,
-  materials_per_shutter: 20.00,
+// Use globalThis to persist mock data across hot reloads in dev mode
+declare global {
+  // eslint-disable-next-line no-var
+  var __mockBidSheets: BidSheet[] | undefined
+  // eslint-disable-next-line no-var
+  var __mockFinancials: BidSheetFinancials[] | undefined
+  // eslint-disable-next-line no-var
+  var __mockWindows: BidSheetWindow[] | undefined
+  // eslint-disable-next-line no-var
+  var __mockDoors: BidSheetDoor[] | undefined
+  // eslint-disable-next-line no-var
+  var __mockShutters: BidSheetShutter[] | undefined
+  // eslint-disable-next-line no-var
+  var __mockMiscItems: BidSheetMiscItem[] | undefined
+  // eslint-disable-next-line no-var
+  var __mockSalesSummary: BidSheetSalesSummary[] | undefined
+  // eslint-disable-next-line no-var
+  var __mockTravel: BidSheetTravel[] | undefined
 }
 
-// Mock data for development mode
-const mockBidSheets: BidSheet[] = []
-const mockFinancials: BidSheetFinancials[] = []
-const mockWindows: BidSheetWindow[] = []
-const mockDoors: BidSheetDoor[] = []
-const mockShutters: BidSheetShutter[] = []
-const mockMiscItems: BidSheetMiscItem[] = []
-const mockSalesSummary: BidSheetSalesSummary[] = []
-const mockTravel: BidSheetTravel[] = []
+// Initial mock data
+const initialMockBidSheets: BidSheet[] = [
+  {
+    id: 'bs000001-0000-0000-0000-000000000001',
+    opportunity_id: 'o0000001-0000-0000-0000-000000000001',
+    version: '1.0',
+    status: 'draft',
+    public_token: 'tok-johnson-001',
+    public_url: null,
+    approved_at: null,
+    approved_by_name: null,
+    change_request_notes: null,
+    created_by: '00000000-0000-0000-0000-000000000002',
+    created_at: '2026-01-15T10:00:00Z',
+    updated_at: '2026-01-20T14:30:00Z',
+  },
+]
+
+const initialMockFinancials: BidSheetFinancials[] = [
+  {
+    id: 'fin00001-0000-0000-0000-000000000001',
+    bid_sheet_id: 'bs000001-0000-0000-0000-000000000001',
+    ...DEFAULT_FINANCIALS,
+    created_at: '2026-01-15T10:00:00Z',
+    updated_at: '2026-01-15T10:00:00Z',
+  },
+]
+
+const initialMockWindows: BidSheetWindow[] = [
+  {
+    id: 'win00001-0000-0000-0000-000000000001',
+    bid_sheet_id: 'bs000001-0000-0000-0000-000000000001',
+    row_number: 1,
+    description: 'Living Room - Double Hung',
+    count: 4,
+    style: 'double_hung',
+    type: null,
+    balances: null,
+    treatment: 'Prestige',
+    room: 'Living Room',
+    floor: '1',
+    window_number: 'W1',
+    elevation: null,
+    width: 36,
+    length: 60,
+    top_lites: 3,
+    left_lites: null,
+    bot_lites: 3,
+    right_lites: null,
+    total_lites: 6,
+    sash_thickness: null,
+    jamb_type: null,
+    sash_type: null,
+    curved: false,
+    wood_type: null,
+    remove_jamb: false,
+    install_jamb: false,
+    trim: null,
+    existing_glass: null,
+    final_glass: null,
+    varnish_sash: null,
+    varnish_jamb: null,
+    hardware_details: null,
+    hardware_link: null,
+    hardware_cost: 150,
+    sill_replace: true,
+    sub_sill_replace: false,
+    weatherstrip: true,
+    austin_care_plus: false,
+    austin_shield_storm: null,
+    storm_glass: null,
+    screen: null,
+    screen_door: null,
+    screen_install: true,
+    screening_type: null,
+    storm_screen_thickness: null,
+    price_prestige: null,
+    price_heritage: null,
+    price_standard: null,
+    price_steel: null,
+    calc_mobilization_admin: null,
+    calc_ws: null,
+    calc_install: null,
+    calc_trim: null,
+    calc_sill: null,
+    calc_hardware: null,
+    calc_storm: null,
+    calc_screen: null,
+    calc_care_plus: null,
+    calc_total: null,
+    calc_lf: null,
+    calc_sf: null,
+    calc_ui_plus: null,
+    calc_glass_sf: null,
+    calc_storm_glass: null,
+    calc_sash_bf: null,
+    calc_jamb_bf: null,
+    calc_screen_bf: null,
+    calc_int_trim_lf: null,
+    calc_ext_trim_lf: null,
+    calc_austin_care: null,
+    created_at: '2026-01-15T10:00:00Z',
+    updated_at: '2026-01-15T10:00:00Z',
+  },
+  {
+    id: 'win00002-0000-0000-0000-000000000002',
+    bid_sheet_id: 'bs000001-0000-0000-0000-000000000001',
+    row_number: 2,
+    description: 'Dining Room - Double Hung',
+    count: 3,
+    style: 'double_hung',
+    type: null,
+    balances: null,
+    treatment: 'Heritage',
+    room: 'Dining Room',
+    floor: '1',
+    window_number: 'W2',
+    elevation: null,
+    width: 32,
+    length: 54,
+    top_lites: 2,
+    left_lites: null,
+    bot_lites: 2,
+    right_lites: null,
+    total_lites: 4,
+    sash_thickness: null,
+    jamb_type: null,
+    sash_type: null,
+    curved: false,
+    wood_type: null,
+    remove_jamb: true,
+    install_jamb: true,
+    trim: null,
+    existing_glass: null,
+    final_glass: null,
+    varnish_sash: null,
+    varnish_jamb: null,
+    hardware_details: null,
+    hardware_link: null,
+    hardware_cost: 120,
+    sill_replace: false,
+    sub_sill_replace: false,
+    weatherstrip: true,
+    austin_care_plus: true,
+    austin_shield_storm: null,
+    storm_glass: null,
+    screen: null,
+    screen_door: null,
+    screen_install: true,
+    screening_type: null,
+    storm_screen_thickness: null,
+    price_prestige: null,
+    price_heritage: null,
+    price_standard: null,
+    price_steel: null,
+    calc_mobilization_admin: null,
+    calc_ws: null,
+    calc_install: null,
+    calc_trim: null,
+    calc_sill: null,
+    calc_hardware: null,
+    calc_storm: null,
+    calc_screen: null,
+    calc_care_plus: null,
+    calc_total: null,
+    calc_lf: null,
+    calc_sf: null,
+    calc_ui_plus: null,
+    calc_glass_sf: null,
+    calc_storm_glass: null,
+    calc_sash_bf: null,
+    calc_jamb_bf: null,
+    calc_screen_bf: null,
+    calc_int_trim_lf: null,
+    calc_ext_trim_lf: null,
+    calc_austin_care: null,
+    created_at: '2026-01-15T10:00:00Z',
+    updated_at: '2026-01-15T10:00:00Z',
+  },
+]
+
+const initialMockDoors: BidSheetDoor[] = []
+const initialMockShutters: BidSheetShutter[] = []
+const initialMockMiscItems: BidSheetMiscItem[] = []
+
+const initialMockSalesSummary: BidSheetSalesSummary[] = [
+  {
+    id: 'sum00001-0000-0000-0000-000000000001',
+    bid_sheet_id: 'bs000001-0000-0000-0000-000000000001',
+    prestige_totals: {},
+    heritage_totals: {},
+    standard_totals: {},
+    steel_totals: {},
+    created_at: '2026-01-15T10:00:00Z',
+    updated_at: '2026-01-15T10:00:00Z',
+  },
+]
+
+const initialMockTravel: BidSheetTravel[] = [
+  {
+    id: 'trv00001-0000-0000-0000-000000000001',
+    bid_sheet_id: 'bs000001-0000-0000-0000-000000000001',
+    craftsmen: 2,
+    cells: 0,
+    working_site_days: 5,
+    trips: 1,
+    days_away: 5,
+    remove_restore_hrs: 8,
+    install_hrs: 16,
+    misc_rr_hrs: 0,
+    misc_install_hrs: 0,
+    is_overnight: false,
+    is_commuter: true,
+    is_commercial_project: false,
+    is_overtime: false,
+    origin_location: 'Orlando',
+    destination_address: '123 Historic Ave, Orlando, FL 32801',
+    travel_labor: 500,
+    per_diem_rate: 59.00,
+    per_diem_total: 590,
+    lodging: 0,
+    mileage_rate: 1.00,
+    total_mileage: 120,
+    travel_total: 1210,
+    created_at: '2026-01-15T10:00:00Z',
+    updated_at: '2026-01-15T10:00:00Z',
+  },
+]
 
 const isDevMode = process.env.NEXT_PUBLIC_DEV_MODE === 'true'
+
+// Initialize globalThis mock data (persists across hot reloads)
+if (!globalThis.__mockBidSheets) globalThis.__mockBidSheets = [...initialMockBidSheets]
+if (!globalThis.__mockFinancials) globalThis.__mockFinancials = [...initialMockFinancials]
+if (!globalThis.__mockWindows) globalThis.__mockWindows = [...initialMockWindows]
+if (!globalThis.__mockDoors) globalThis.__mockDoors = [...initialMockDoors]
+if (!globalThis.__mockShutters) globalThis.__mockShutters = [...initialMockShutters]
+if (!globalThis.__mockMiscItems) globalThis.__mockMiscItems = [...initialMockMiscItems]
+if (!globalThis.__mockSalesSummary) globalThis.__mockSalesSummary = [...initialMockSalesSummary]
+if (!globalThis.__mockTravel) globalThis.__mockTravel = [...initialMockTravel]
+
+// Use globalThis for persistence
+const mockBidSheets = globalThis.__mockBidSheets
+const mockFinancials = globalThis.__mockFinancials
+const mockWindows = globalThis.__mockWindows
+const mockDoors = globalThis.__mockDoors
+const mockShutters = globalThis.__mockShutters
+const mockMiscItems = globalThis.__mockMiscItems
+const mockSalesSummary = globalThis.__mockSalesSummary
+const mockTravel = globalThis.__mockTravel
 
 // ============================================
 // BID SHEET CRUD
@@ -1048,17 +1208,6 @@ export async function updateBidSheetTravel(
 // ============================================
 // GET FULL BID SHEET DATA
 // ============================================
-
-export interface FullBidSheetData {
-  bidSheet: BidSheet
-  financials: BidSheetFinancials | null
-  windows: BidSheetWindow[]
-  doors: BidSheetDoor[]
-  shutters: BidSheetShutter[]
-  miscItems: BidSheetMiscItem[]
-  salesSummary: BidSheetSalesSummary | null
-  travel: BidSheetTravel | null
-}
 
 export async function getFullBidSheetData(bidSheetId: string): Promise<FullBidSheetData | null> {
   const bidSheet = await getBidSheet(bidSheetId)

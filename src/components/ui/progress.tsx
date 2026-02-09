@@ -6,24 +6,36 @@ import { cn } from '@/lib/utils'
 interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: number
   max?: number
+  variant?: 'default' | 'accent' | 'success' | 'warning' | 'error'
 }
 
 const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
-  ({ className, value = 0, max = 100, ...props }, ref) => {
+  ({ className, value = 0, max = 100, variant = 'default', ...props }, ref) => {
     const percentage = Math.min(Math.max((value / max) * 100, 0), 100)
+
+    const variantStyles = {
+      default: 'bg-[var(--color-primary)]',
+      accent: 'bg-[var(--color-accent)]',
+      success: 'bg-[var(--color-success)]',
+      warning: 'bg-[var(--color-warning)]',
+      error: 'bg-[var(--color-error)]',
+    }
 
     return (
       <div
         ref={ref}
         className={cn(
-          'relative h-4 w-full overflow-hidden rounded-full bg-secondary',
+          'relative h-3 w-full overflow-hidden rounded-full bg-[var(--color-muted)]',
           className
         )}
         {...props}
       >
         <div
-          className="h-full w-full flex-1 bg-primary transition-all"
-          style={{ transform: `translateX(-${100 - percentage}%)` }}
+          className={cn(
+            'h-full flex-1 transition-all duration-300 ease-out rounded-full',
+            variantStyles[variant]
+          )}
+          style={{ width: `${percentage}%` }}
         />
       </div>
     )

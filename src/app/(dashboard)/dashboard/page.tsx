@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import Link from 'next/link'
 import {
   Card,
   CardContent,
@@ -7,285 +8,392 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
 import {
   DollarSign,
   Users,
   Target,
   TrendingUp,
-  ArrowUpRight,
-  ArrowDownRight,
   Calendar,
-  AlertCircle,
+  Plus,
+  FileText,
+  Building,
+  Phone,
+  Mail,
+  MapPin,
+  ClipboardList,
+  ArrowRight,
+  Briefcase,
 } from 'lucide-react'
+import {
+  getDashboardData,
+  formatCurrency,
+  formatRelativeDate,
+  getActivityTypeInfo,
+} from '@/lib/data/dashboard'
 
 export const metadata: Metadata = {
   title: 'Dashboard | AH CRM',
   description: 'Executive sales health dashboard',
 }
 
-// Placeholder data - will be connected to real data later
-const stats = [
-  {
-    title: 'Pipeline Value',
-    value: '$2,450,000',
-    change: '+12.5%',
-    changeType: 'positive' as const,
-    icon: DollarSign,
-    description: 'Total active opportunities',
-  },
-  {
-    title: 'Closed Won (MTD)',
-    value: '$385,000',
-    change: '+8.2%',
-    changeType: 'positive' as const,
-    icon: Target,
-    description: 'Revenue this month',
-  },
-  {
-    title: 'Win Rate',
-    value: '42%',
-    change: '-2.1%',
-    changeType: 'negative' as const,
-    icon: TrendingUp,
-    description: 'Last 90 days',
-  },
-  {
-    title: 'Active Opportunities',
-    value: '47',
-    change: '+5',
-    changeType: 'positive' as const,
-    icon: Users,
-    description: 'In pipeline',
-  },
-]
+export default async function DashboardPage() {
+  const { metrics, recentActivities, upcomingTasks, opportunitiesByStage } =
+    await getDashboardData()
 
-const recentActivities = [
-  {
-    id: 1,
-    type: 'proposal_sent',
-    title: 'Proposal sent to Johnson Residence',
-    time: '2 hours ago',
-    amount: '$45,000',
-  },
-  {
-    id: 2,
-    type: 'meeting',
-    title: 'Site visit scheduled - Smith Estate',
-    time: '4 hours ago',
-    amount: null,
-  },
-  {
-    id: 3,
-    type: 'won',
-    title: 'Closed Won - Historic Downtown Project',
-    time: '1 day ago',
-    amount: '$125,000',
-  },
-  {
-    id: 4,
-    type: 'call',
-    title: 'Follow-up call with Heritage Museum',
-    time: '1 day ago',
-    amount: null,
-  },
-]
+  // Filter to only open pipeline stages for the chart
+  const pipelineStages = opportunitiesByStage.filter(
+    s => s.stage !== 'Closed Won' && s.stage !== 'Closed Lost'
+  )
+  const maxPipelineValue = Math.max(...pipelineStages.map(s => s.value), 1)
 
-const upcomingTasks = [
-  {
-    id: 1,
-    title: 'Follow up on Johnson proposal',
-    due: 'Today',
-    priority: 'high',
-    opportunity: 'Johnson Residence',
-  },
-  {
-    id: 2,
-    title: 'Prepare bid sheet for Colonial Inn',
-    due: 'Tomorrow',
-    priority: 'medium',
-    opportunity: 'Colonial Inn Restoration',
-  },
-  {
-    id: 3,
-    title: 'Schedule site visit - Old Town Hall',
-    due: 'In 3 days',
-    priority: 'medium',
-    opportunity: 'Old Town Hall',
-  },
-]
+  // Get closed stages for stats
+  const closedWon = opportunitiesByStage.find(s => s.stage === 'Closed Won')
+  const closedLost = opportunitiesByStage.find(s => s.stage === 'Closed Lost')
 
-const stalledDeals = [
-  {
-    id: 1,
-    name: 'University Library Windows',
-    stage: 'ROM',
-    days: 95,
-    amount: '$280,000',
-    type: 'Commercial',
-  },
-  {
-    id: 2,
-    name: 'Historic Bank Building',
-    stage: 'Proposal Sent',
-    days: 14,
-    amount: '$165,000',
-    type: 'Commercial',
-  },
-]
-
-export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Welcome back! Here's your sales health overview.
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground">
+            Welcome back! Here's your sales health overview.
+          </p>
+        </div>
       </div>
 
-      {/* Stats Grid */}
+      {/* KPI Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => {
-          const Icon = stat.icon
-          return (
-            <Card key={stat.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  {stat.title}
-                </CardTitle>
-                <Icon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
-                <div className="flex items-center text-xs text-muted-foreground">
-                  {stat.changeType === 'positive' ? (
-                    <ArrowUpRight className="mr-1 h-4 w-4 text-green-500" />
-                  ) : (
-                    <ArrowDownRight className="mr-1 h-4 w-4 text-red-500" />
-                  )}
-                  <span
-                    className={
-                      stat.changeType === 'positive'
-                        ? 'text-green-500'
-                        : 'text-red-500'
-                    }
-                  >
-                    {stat.change}
-                  </span>
-                  <span className="ml-1">{stat.description}</span>
-                </div>
-              </CardContent>
-            </Card>
-          )
-        })}
+        {/* Pipeline Value */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pipeline Value</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency(metrics.totalPipelineValue)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {metrics.openOpportunities} open opportunities
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Monthly Revenue */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Monthly Revenue</CardTitle>
+            <Target className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">
+              {formatCurrency(metrics.monthlyRevenue)}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Closed won this month
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Active Projects */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Projects</CardTitle>
+            <Briefcase className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.activeProjects}</div>
+            <p className="text-xs text-muted-foreground">Currently in progress</p>
+          </CardContent>
+        </Card>
+
+        {/* Pending Proposals */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pending Proposals</CardTitle>
+            <FileText className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.pendingProposals}</div>
+            <p className="text-xs text-muted-foreground">
+              Awaiting customer response
+            </p>
+          </CardContent>
+        </Card>
       </div>
+
+      {/* Quick Actions */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Quick Actions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild>
+              <Link href="/contacts/new">
+                <Plus className="mr-2 h-4 w-4" />
+                New Contact
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/opportunities/new">
+                <Plus className="mr-2 h-4 w-4" />
+                New Opportunity
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/bid-sheets">
+                <Plus className="mr-2 h-4 w-4" />
+                New Bid Sheet
+              </Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/opportunities">
+                <TrendingUp className="mr-2 h-4 w-4" />
+                View Pipeline
+              </Link>
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Main Content Grid */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent Activity */}
         <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-            <CardDescription>Latest updates across your pipeline</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Recent Activity</CardTitle>
+              <CardDescription>Latest updates across your pipeline</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/activities">
+                View all
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {recentActivities.map((activity) => (
-                <div
-                  key={activity.id}
-                  className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0"
-                >
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">{activity.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {activity.time}
-                    </p>
-                  </div>
-                  {activity.amount && (
-                    <Badge variant="secondary">{activity.amount}</Badge>
-                  )}
-                </div>
-              ))}
-            </div>
+            {recentActivities.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">
+                No recent activities
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {recentActivities.map(activity => {
+                  const typeInfo = getActivityTypeInfo(activity.type)
+                  const ActivityIcon =
+                    activity.type === 'call'
+                      ? Phone
+                      : activity.type === 'email'
+                        ? Mail
+                        : activity.type === 'site_visit'
+                          ? MapPin
+                          : activity.type === 'task'
+                            ? ClipboardList
+                            : Building
+
+                  return (
+                    <div
+                      key={activity.id}
+                      className="flex items-start gap-3 border-b pb-3 last:border-0 last:pb-0"
+                    >
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-muted">
+                        <ActivityIcon className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className={typeInfo.color}>
+                            {typeInfo.label}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {formatRelativeDate(activity.createdAt)}
+                          </span>
+                        </div>
+                        <p className="text-sm font-medium">{activity.subject}</p>
+                        {activity.relatedToName && (
+                          <Link
+                            href={`/${activity.relatedToType === 'opportunity' ? 'opportunities' : activity.relatedToType + 's'}/${activity.relatedToId}`}
+                            className="text-xs text-muted-foreground hover:text-primary hover:underline"
+                          >
+                            {activity.relatedToName}
+                          </Link>
+                        )}
+                      </div>
+                      {activity.amount && (
+                        <Badge variant="secondary">
+                          {formatCurrency(activity.amount)}
+                        </Badge>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {/* Upcoming Tasks */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Upcoming Tasks
-            </CardTitle>
-            <CardDescription>Tasks due in the next 7 days</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Upcoming Tasks
+              </CardTitle>
+              <CardDescription>Tasks due soon</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/tasks">
+                View all
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {upcomingTasks.map((task) => (
-                <div
-                  key={task.id}
-                  className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0"
-                >
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">{task.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {task.opportunity}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      variant={
-                        task.priority === 'high' ? 'destructive' : 'secondary'
-                      }
+            {upcomingTasks.length === 0 ? (
+              <p className="text-center text-muted-foreground py-8">
+                No upcoming tasks
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {upcomingTasks.map(task => {
+                  const dueDate = new Date(task.dueDate)
+                  const isOverdue = dueDate < new Date()
+                  const isToday =
+                    dueDate.toDateString() === new Date().toDateString()
+
+                  return (
+                    <div
+                      key={task.id}
+                      className="flex items-center justify-between border-b pb-3 last:border-0 last:pb-0"
                     >
-                      {task.due}
-                    </Badge>
-                  </div>
-                </div>
-              ))}
-            </div>
+                      <div className="space-y-1">
+                        <p className="text-sm font-medium">{task.subject}</p>
+                        {task.relatedToName && (
+                          <Link
+                            href={`/${task.relatedToType === 'opportunity' ? 'opportunities' : task.relatedToType + 's'}/${task.relatedToId}`}
+                            className="text-xs text-muted-foreground hover:text-primary hover:underline"
+                          >
+                            {task.relatedToName}
+                          </Link>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {task.priority && (
+                          <Badge
+                            variant={
+                              task.priority === 'High'
+                                ? 'destructive'
+                                : task.priority === 'Medium'
+                                  ? 'default'
+                                  : 'secondary'
+                            }
+                            className="text-xs"
+                          >
+                            {task.priority}
+                          </Badge>
+                        )}
+                        <Badge
+                          variant={
+                            isOverdue
+                              ? 'destructive'
+                              : isToday
+                                ? 'default'
+                                : 'secondary'
+                          }
+                        >
+                          {formatRelativeDate(task.dueDate)}
+                        </Badge>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Stalled Deals Warning */}
-      <Card className="border-yellow-200 bg-yellow-50 dark:border-yellow-900 dark:bg-yellow-950">
+      {/* Pipeline by Stage */}
+      <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-yellow-800 dark:text-yellow-200">
-            <AlertCircle className="h-5 w-5" />
-            Stalled Deals Requiring Attention
-          </CardTitle>
-          <CardDescription className="text-yellow-700 dark:text-yellow-300">
-            Opportunities that need follow-up based on stage aging
+          <CardTitle>Pipeline by Stage</CardTitle>
+          <CardDescription>
+            Opportunity distribution across sales stages
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
-            {stalledDeals.map((deal) => (
-              <div
-                key={deal.id}
-                className="flex items-center justify-between rounded-lg bg-white p-3 dark:bg-yellow-900/20"
-              >
-                <div className="space-y-1">
-                  <p className="font-medium">{deal.name}</p>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Badge variant="outline">{deal.stage}</Badge>
-                    <span>{deal.type}</span>
+          <div className="space-y-4">
+            {pipelineStages.map(stage => {
+              const percentage = (stage.value / maxPipelineValue) * 100
+
+              return (
+                <div key={stage.stage} className="space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{stage.stage}</span>
+                      <Badge variant="outline" className="text-xs">
+                        {stage.count}
+                      </Badge>
+                    </div>
+                    <span className="text-muted-foreground">
+                      {formatCurrency(stage.value)}
+                    </span>
                   </div>
+                  <Progress value={percentage} className="h-2" />
                 </div>
-                <div className="text-right">
-                  <p className="font-semibold">{deal.amount}</p>
-                  <p
-                    className={`text-sm ${
-                      deal.days > 90 ? 'text-red-500' : 'text-yellow-600'
-                    }`}
-                  >
-                    {deal.days} days in stage
-                  </p>
-                </div>
+              )
+            })}
+          </div>
+
+          {/* Closed Stats */}
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t pt-4">
+            <div className="flex items-center justify-between rounded-lg bg-green-50 p-3 dark:bg-green-950">
+              <div>
+                <p className="text-sm font-medium text-green-800 dark:text-green-200">
+                  Closed Won
+                </p>
+                <p className="text-xs text-green-600 dark:text-green-400">
+                  {closedWon?.count || 0} deals
+                </p>
               </div>
-            ))}
+              <p className="text-lg font-bold text-green-800 dark:text-green-200">
+                {formatCurrency(closedWon?.value || 0)}
+              </p>
+            </div>
+            <div className="flex items-center justify-between rounded-lg bg-red-50 p-3 dark:bg-red-950">
+              <div>
+                <p className="text-sm font-medium text-red-800 dark:text-red-200">
+                  Closed Lost
+                </p>
+                <p className="text-xs text-red-600 dark:text-red-400">
+                  {closedLost?.count || 0} deals
+                </p>
+              </div>
+              <p className="text-lg font-bold text-red-800 dark:text-red-200">
+                {formatCurrency(closedLost?.value || 0)}
+              </p>
+            </div>
+          </div>
+
+          {/* Conversion Rate */}
+          <div className="mt-4 flex items-center justify-between rounded-lg bg-muted p-4">
+            <div>
+              <p className="text-sm font-medium">Win Rate</p>
+              <p className="text-xs text-muted-foreground">
+                Based on closed opportunities
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <TrendingUp
+                className={`h-5 w-5 ${metrics.conversionRate >= 40 ? 'text-green-500' : 'text-yellow-500'}`}
+              />
+              <span className="text-2xl font-bold">{metrics.conversionRate}%</span>
+            </div>
           </div>
         </CardContent>
       </Card>

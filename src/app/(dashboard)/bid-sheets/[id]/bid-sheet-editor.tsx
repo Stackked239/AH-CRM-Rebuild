@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Save, Calculator, FileText, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Save, Calculator, FileText, ExternalLink, Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -14,8 +14,9 @@ import type {
   BidSheetShutter,
   BidSheetMiscItem,
   BidSheetTravel,
+  JobMaterial,
 } from '@/types/database'
-import { type FullBidSheetData, DEFAULT_FINANCIALS } from '@/lib/data/bid-sheets'
+import { type FullBidSheetData, DEFAULT_FINANCIALS } from '@/lib/data/bid-sheet-defaults'
 import { generateSalesSummary, formatCurrency } from '@/lib/calculations/sales-summary'
 import { WindowsGrid } from './windows-grid'
 import { DoorsGrid } from './doors-grid'
@@ -24,11 +25,21 @@ import { MiscItemsGrid } from './misc-items-grid'
 import { SalesSummaryTab } from './sales-summary-tab'
 import { TravelCalculator } from './travel-calculator'
 import { FinancialsTab } from './financials-tab'
+import { JobMaterialsTab, type MaterialLineItem } from './job-materials-tab'
+import { saveBidSheetComplete } from './actions'
 
 export type { FullBidSheetData }
 
+// Extended data type including materials
+export interface FullBidSheetDataWithMaterials extends FullBidSheetData {
+  materials: MaterialLineItem[]
+  availableMaterials: JobMaterial[]
+}
+
 interface BidSheetEditorProps {
   initialData: FullBidSheetData
+  initialMaterials?: MaterialLineItem[]
+  availableMaterials?: JobMaterial[]
 }
 
 const statusColors: Record<string, string> = {
@@ -39,11 +50,12 @@ const statusColors: Record<string, string> = {
   expired: 'bg-yellow-500',
 }
 
-export function BidSheetEditor({ initialData }: BidSheetEditorProps) {
+export function BidSheetEditor({ initialData, initialMaterials = [], availableMaterials = [] }: BidSheetEditorProps) {
   const [windows, setWindows] = useState<BidSheetWindow[]>(initialData.windows)
   const [doors, setDoors] = useState<BidSheetDoor[]>(initialData.doors)
   const [shutters, setShutters] = useState<BidSheetShutter[]>(initialData.shutters)
   const [miscItems, setMiscItems] = useState<BidSheetMiscItem[]>(initialData.miscItems)
+  const [materials, setMaterials] = useState<MaterialLineItem[]>(initialMaterials)
   const [travel, setTravel] = useState<BidSheetTravel | null>(initialData.travel)
   // Use default financials if none exist
   const defaultFinancialsWithId: BidSheetFinancials = {
@@ -81,6 +93,10 @@ export function BidSheetEditor({ initialData }: BidSheetEditorProps) {
     setMiscItems(updatedMiscItems)
   }, [])
 
+  const handleMaterialsChange = useCallback((updatedMaterials: MaterialLineItem[]) => {
+    setMaterials(updatedMaterials)
+  }, [])
+
   const handleTravelChange = useCallback((updatedTravel: BidSheetTravel | null) => {
     setTravel(updatedTravel)
   }, [])
@@ -89,13 +105,24 @@ export function BidSheetEditor({ initialData }: BidSheetEditorProps) {
     setFinancials(updatedFinancials)
   }, [])
 
-  // Save handler - would typically call server action
+  // Save handler
   const handleSave = async () => {
     setIsSaving(true)
     try {
-      // TODO: Implement save logic with server actions
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      console.log('Saved bid sheet data')
+      const result = await saveBidSheetComplete(initialData.bidSheet.id, {
+        windows,
+        doors,
+        shutters,
+        miscItems,
+        travel,
+        financials,
+      })
+
+      if (!result.success) {
+        console.error('Failed to save bid sheet:', result.error)
+      }
+    } catch (error) {
+      console.error('Error saving bid sheet:', error)
     } finally {
       setIsSaving(false)
     }
@@ -184,7 +211,7 @@ export function BidSheetEditor({ initialData }: BidSheetEditorProps) {
 
       {/* Main Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="windows" className="flex items-center gap-1">
             Windows
             {windows.length > 0 && (
@@ -214,6 +241,15 @@ export function BidSheetEditor({ initialData }: BidSheetEditorProps) {
             {miscItems.length > 0 && (
               <Badge variant="secondary" className="ml-1 h-5 px-1.5">
                 {miscItems.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="materials" className="flex items-center gap-1">
+            <Package className="mr-1 h-4 w-4" />
+            Materials
+            {materials.length > 0 && (
+              <Badge variant="secondary" className="ml-1 h-5 px-1.5">
+                {materials.length}
               </Badge>
             )}
           </TabsTrigger>
@@ -261,6 +297,15 @@ export function BidSheetEditor({ initialData }: BidSheetEditorProps) {
             items={miscItems}
             financials={financials}
             onChange={handleMiscItemsChange}
+          />
+        </TabsContent>
+
+        <TabsContent value="materials" className="space-y-4">
+          <JobMaterialsTab
+            bidSheetId={initialData.bidSheet.id}
+            materials={materials}
+            availableMaterials={availableMaterials}
+            onChange={handleMaterialsChange}
           />
         </TabsContent>
 

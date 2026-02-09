@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { Opportunity } from '@/types/database'
-import { createBidSheet } from '@/lib/data/bid-sheets'
+import { createBidSheetAction } from './actions'
 
 interface NewBidSheetFormProps {
   opportunities: Opportunity[]
@@ -39,7 +39,7 @@ export function NewBidSheetForm({ opportunities }: NewBidSheetFormProps) {
 
     setIsSubmitting(true)
     try {
-      const bidSheet = await createBidSheet(selectedOpportunityId)
+      const bidSheet = await createBidSheetAction(selectedOpportunityId)
 
       if (bidSheet) {
         router.push(`/bid-sheets/${bidSheet.id}`)
@@ -54,9 +54,9 @@ export function NewBidSheetForm({ opportunities }: NewBidSheetFormProps) {
     }
   }
 
-  // Filter to only show opportunities in early stages
+  // Filter to only show opportunities in open stages (not won/lost)
   const openOpportunities = opportunities.filter(
-    (opp) => ['New Lead', 'Initial Contact', 'Site Visit', 'Proposal'].includes(opp.stage_name)
+    (opp) => ['Lead - Cold', 'Qualified Prospect', 'ROM', 'Proposal Sent'].includes(opp.stage_name)
   )
 
   return (
