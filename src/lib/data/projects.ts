@@ -465,7 +465,7 @@ export async function getProject(id: string): Promise<ProjectWithRelations | nul
     return {
       ...project,
       opportunity: {
-        id: project.opportunity_id,
+        id: project.opportunity_id || project.id,
         name: project.name,
         account_id: 'a0000001-0000-0000-0000-000000000001',
         primary_contact_id: 'c0000001-0000-0000-0000-000000000001',
