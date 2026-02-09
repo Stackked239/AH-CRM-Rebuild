@@ -223,9 +223,9 @@ export const FINANCIAL_CATEGORIES = {
 export const FINANCIAL_FIELD_LABELS: Record<string, { label: string; unit: string }> = {
   overhead_markup: { label: 'Overhead Markup', unit: 'multiplier' },
   hourly_rate: { label: 'Hourly Rate', unit: '$/hr' },
-  mobilization_pct: { label: 'Mobilization Percentage', unit: '%' },
-  admin_pct: { label: 'Admin Percentage', unit: '%' },
-  gross_margin: { label: 'Gross Margin', unit: '%' },
+  mobilization_pct: { label: 'Mobilization Rate', unit: '(e.g. 0.08 = 8%)' },
+  admin_pct: { label: 'Admin Rate', unit: '(e.g. 0.05 = 5%)' },
+  gross_margin: { label: 'Gross Margin', unit: '(e.g. 0.35 = 35%)' },
   heritage_hrs_per_lf: { label: 'Heritage Hours per LF', unit: 'hrs/lf' },
   prestige_hrs_per_lf: { label: 'Prestige Hours per LF', unit: 'hrs/lf' },
   standard_hrs_per_lf: { label: 'Standard Hours per LF', unit: 'hrs/lf' },

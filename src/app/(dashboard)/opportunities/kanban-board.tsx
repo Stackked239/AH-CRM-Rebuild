@@ -159,8 +159,8 @@ export function KanbanBoard({ opportunities }: KanbanBoardProps) {
   }, {} as Record<OpportunityStage, Opportunity[]>)
 
   return (
-    <ScrollArea className="w-full">
-      <div className="flex gap-4 pb-4">
+    <ScrollArea className="w-full whitespace-nowrap">
+      <div className="flex gap-4 pb-4 min-w-max">
         {STAGES.map((stage) => (
           <KanbanColumn
             key={stage}

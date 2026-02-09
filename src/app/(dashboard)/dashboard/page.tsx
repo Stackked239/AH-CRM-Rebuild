@@ -145,7 +145,7 @@ export default async function DashboardPage() {
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/bid-sheets">
+              <Link href="/bid-sheets/new">
                 <Plus className="mr-2 h-4 w-4" />
                 New Bid Sheet
               </Link>
@@ -170,7 +170,7 @@ export default async function DashboardPage() {
               <CardDescription>Latest updates across your pipeline</CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/activities">
+              <Link href="/calendar">
                 View all
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
@@ -247,7 +247,7 @@ export default async function DashboardPage() {
               <CardDescription>Tasks due soon</CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/tasks">
+              <Link href="/calendar">
                 View all
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
